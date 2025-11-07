@@ -1,0 +1,498 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Energy Monitoring Dashboard</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #121212;
+        color: #eee;
+        margin: 0;
+        padding: 0;
+        font-size: 13px;
+      }
+
+      .dashboard-container {
+        display: flex;
+        height: 100vh;
+      }
+
+      .sidebar {
+        width: 220px;
+        background: #1f1f1f;
+        padding: 10px;
+        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .sidebar h3 {
+        margin: 10px 0;
+        padding: 0;
+        font-size: 16px;
+        text-align: center;
+        border-bottom: 1px solid #333;
+        padding-bottom: 8px;
+      }
+
+      .sidebar ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        flex: 1;
+      }
+
+      .sidebar ul li {
+        display: flex;
+        align-items: center;
+        padding: 10px 12px;
+        margin: 6px 0;
+        cursor: pointer;
+        border-radius: 6px;
+        transition: background 0.3s, color 0.3s;
+        font-size: 14px;
+      }
+
+      .sidebar ul li:hover {
+        background: #333;
+        color: #fff;
+      }
+
+      .sidebar ul li.active {
+        background: #4caf50;
+        color: white;
+        font-weight: bold;
+      }
+
+      .sidebar ul li i {
+        margin-right: 10px;
+        font-size: 16px;
+      }
+
+      .submenu {
+        list-style: none;
+        padding-left: 30px;
+        margin-top: 4px;
+        display: none;
+      }
+
+      .submenu li {
+        font-size: 13px;
+        padding: 6px 0;
+        cursor: pointer;
+        transition: color 0.3s;
+      }
+
+      .submenu li:hover {
+        color: #4caf50;
+      }
+
+      .submenu.show {
+        display: block;
+      }
+
+      .dashboard {
+        flex: 1;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        overflow-y: auto;
+      }
+
+      .cards {
+        display: flex;
+        gap: 8px;
+      }
+
+      .card {
+        background: #1e1e1e;
+        padding: 8px 12px;
+        border-radius: 6px;
+        flex: 1;
+        text-align: center;
+        font-size: 12px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+      }
+
+      .card h3 {
+        margin: 4px 0;
+        font-size: 14px;
+      }
+
+      .progress-bar {
+        background: #333;
+        border-radius: 6px;
+        height: 6px;
+        width: 100%;
+        margin-top: 6px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: #4caf50;
+        width: 0%;
+        transition: width 0.4s ease-in-out;
+      }
+
+      .main-content {
+        display: flex;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .left-panel {
+        flex: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .chart-box {
+        background: #1e1e1e;
+        padding: 8px;
+        border-radius: 6px;
+        flex: 1;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .filter-buttons {
+        margin-bottom: 4px;
+        text-align: left;
+      }
+
+      .filter-buttons button {
+        margin: 0 2px;
+        padding: 2px 6px;
+        border: none;
+        background: #333;
+        color: #eee;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 11px;
+      }
+
+      .filter-buttons button.active {
+        background: #4caf50;
+        color: white;
+      }
+
+      canvas {
+        max-height: 100%;
+      }
+
+      .right-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .panel {
+        background: #1e1e1e;
+        padding: 8px;
+        border-radius: 6px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+      }
+
+      @media (max-width: 900px) {
+        .dashboard-container {
+          flex-direction: column;
+        }
+
+        .sidebar {
+          width: 100%;
+          display: flex;
+          flex-direction: row;
+          overflow-x: auto;
+        }
+
+        .sidebar ul {
+          display: flex;
+          flex-direction: row;
+        }
+
+        .sidebar ul li {
+          padding: 8px;
+          font-size: 12px;
+        }
+
+        .dashboard {
+          height: auto;
+        }
+
+        .cards {
+          flex-direction: column;
+        }
+
+        .main-content {
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 500px) {
+        body {
+          font-size: 11px;
+        }
+
+        .sidebar ul li {
+          font-size: 10px;
+          padding: 6px;
+        }
+
+        .cards {
+          flex-direction: column;
+        }
+
+        .card {
+          font-size: 11px;
+          padding: 6px;
+        }
+
+        .filter-buttons button {
+          font-size: 10px;
+          padding: 2px 4px;
+        }
+      }
+    </style>
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+
+  <body>
+    <div class="dashboard-container">
+      <div class="sidebar">
+        <h3>Energy Monitoring</h3>
+        <ul>
+          <li class="active"><i class="fas fa-tachometer-alt"></i>Dashboard</li>
+
+          <li id="reportsMenu"><i class="fas fa-chart-bar"></i>Reports</li>
+          <ul class="submenu" id="reportsSubmenu">
+            <li><i class="fas fa-file-pdf"></i> Export to PDF</li>
+            <li><i class="fas fa-file-excel"></i> Export to Excel</li>
+            <li><i class="fas fa-share-alt"></i> Share Report</li>
+          </ul>
+
+          <li><i class="fas fa-cogs"></i>Settings</li>
+        </ul>
+      </div>
+
+      <div class="dashboard">
+        <div class="cards">
+          <div class="card">
+            <h3>Today's Usage</h3>
+            <p id="todayUsage">120 kWh</p>
+            <div class="progress-bar">
+              <div
+                id="todayUsageBar"
+                class="progress-fill"
+                style="width: 60%"
+              ></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Savings</h3>
+            <p id="saving">7.5%</p>
+            <div class="progress-bar">
+              <div
+                id="savingBar"
+                class="progress-fill"
+                style="width: 30%"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="main-content">
+          <div class="left-panel">
+            <div class="chart-box">
+              <div class="filter-buttons">
+                <button class="active" data-type="daily">Daily</button>
+                <button data-type="weekly">Weekly</button>
+                <button data-type="monthly">Monthly</button>
+              </div>
+              <canvas id="energyChart"></canvas>
+            </div>
+          </div>
+
+          <div class="right-panel">
+            <div class="panel">
+              <h3>Consumption Details</h3>
+              <p>
+                <strong>Total:</strong> <span id="totalUsage">450 kWh</span>
+              </p>
+              <p>
+                <strong>Max Usage:</strong> <span id="maxUsage">110 kWh</span>
+              </p>
+              <p><strong>Average:</strong> <span id="avgUsage">95 kWh</span></p>
+              <p>
+                <strong>Savings Status:</strong>
+                <span id="savingStatus">Good</span>
+              </p>
+            </div>
+
+            <div class="chart-box">
+              <canvas id="sectionChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+      document.querySelectorAll(".sidebar ul li").forEach((item) => {
+        item.addEventListener("click", () => {
+          document
+            .querySelectorAll(".sidebar ul li")
+            .forEach((el) => el.classList.remove("active"));
+          item.classList.add("active");
+        });
+      });
+
+      const reportsMenu = document.getElementById("reportsMenu");
+      const reportsSubmenu = document.getElementById("reportsSubmenu");
+
+      reportsMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        reportsSubmenu.classList.toggle("show");
+      });
+
+      const energyData = {
+        daily: {
+          labels: ["1", "2", "3", "4", "5", "6", "7"],
+          data: [12, 19, 14, 20, 17, 22, 18],
+        },
+        weekly: {
+          labels: ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"],
+          data: [80, 95, 90, 100, 85, 110, 92],
+        },
+        monthly: {
+          labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
+          data: [320, 400, 350, 410],
+        },
+      };
+
+      const sectionData = {
+        labels: ["Admin", "Production", "Lighting", "Others"],
+        data: [40, 30, 20, 10],
+      };
+
+      const ctx1 = document.getElementById("energyChart").getContext("2d");
+      const energyChart = new Chart(ctx1, {
+        type: "line",
+        data: {
+          labels: energyData.daily.labels,
+          datasets: [
+            {
+              label: "Energy Usage",
+              data: energyData.daily.data,
+              borderColor: "#4CAF50",
+              backgroundColor: "rgba(76, 175, 80, 0.2)",
+              fill: true,
+              tension: 0.3,
+              borderWidth: 2,
+              pointRadius: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          scales: { y: { beginAtZero: true } },
+          plugins: { legend: { display: false } },
+        },
+      });
+
+      const ctx2 = document.getElementById("sectionChart").getContext("2d");
+      const sectionChart = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: sectionData.labels,
+          datasets: [
+            {
+              data: sectionData.data,
+              backgroundColor: ["#f39c12", "#e74c3c", "#8e44ad", "#3498db"],
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 10 } } },
+        },
+      });
+
+      function updatePanel(type) {
+        const data = energyData[type].data;
+        const total = data.reduce((a, b) => a + b, 0);
+        const max = Math.max(...data);
+        const avg = (total / data.length).toFixed(1);
+        document.getElementById("totalUsage").textContent = total + " kWh";
+        document.getElementById("maxUsage").textContent = max + " kWh";
+        document.getElementById("avgUsage").textContent = avg + " kWh";
+        document.getElementById("savingStatus").textContent =
+          avg < 50 ? "Excellent" : avg < 100 ? "Good" : "Average";
+      }
+
+      function updateProgressBars() {
+        const todayUsageValue = parseFloat(
+          document.getElementById("todayUsage").textContent
+        );
+        document.getElementById("todayUsageBar").style.width =
+          Math.min(100, (todayUsageValue / 200) * 100) + "%";
+
+        const savingValue = parseFloat(
+          document.getElementById("saving").textContent
+        );
+        document.getElementById("savingBar").style.width =
+          Math.min(100, savingValue) + "%";
+      }
+
+      document.querySelectorAll(".filter-buttons button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".filter-buttons button")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const type = btn.dataset.type;
+          energyChart.data.labels = energyData[type].labels;
+          energyChart.data.datasets[0].data = energyData[type].data;
+          energyChart.update();
+          updatePanel(type);
+          updateProgressBars();
+        });
+      });
+
+      setInterval(() => {
+        const type = document.querySelector(".filter-buttons button.active")
+          .dataset.type;
+        energyChart.data.datasets[0].data = energyData[type].data.map((v) =>
+          Math.max(0, +(v + (Math.random() - 0.5) * 10).toFixed(1))
+        );
+        energyChart.update();
+        sectionChart.data.datasets[0].data =
+          sectionChart.data.datasets[0].data.map((v) =>
+            Math.max(0, +(v + (Math.random() - 0.5) * 5).toFixed(1))
+          );
+        sectionChart.update();
+        document.getElementById("todayUsage").textContent =
+          Math.floor(100 + Math.random() * 40) + " kWh";
+        document.getElementById("saving").textContent =
+          (Math.random() * 10).toFixed(1) + "%";
+        updatePanel(type);
+        updateProgressBars();
+      }, 4000);
+
+      updatePanel("daily");
+      updateProgressBars();
+    </script>
+  </body>
+</html>
